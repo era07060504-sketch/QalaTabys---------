@@ -1,0 +1,497 @@
+﻿<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QalaTabys - Lost & Found</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="app-header">
+      <div class="brand">
+        <h1 data-i18n="appTitle">QalaTabys</h1>
+        <p class="brand-subtitle">Lost & Found</p>
+      </div>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <button class="page-link is-active" data-page="home" data-i18n="homeTab">Home</button>
+        <button class="page-link" data-page="hotspot" data-i18n="hotspotTab">Hotspot map</button>
+        <button class="page-link" data-page="returned" data-i18n="returnedTab">Returned stories</button>
+        <button class="page-link" data-page="safety" data-i18n="safetyTab">Safety</button>
+      </nav>
+      <div class="hero-actions">
+        <div class="auth-box" id="authBox">
+          <div class="auth-guest" id="authGuest">
+            <button class="btn-outline auth-trigger" id="authSignInBtn" type="button" data-i18n="authSignIn">Sign in</button>
+            <button class="btn-primary auth-trigger" id="authRegisterBtn" type="button" data-i18n="authRegister">Register</button>
+          </div>
+          <div class="auth-user hidden" id="authUser">
+            <span class="auth-user-name" id="authUserName"></span>
+            <span class="auth-admin-badge hidden" id="authAdminBadge" data-i18n="adminBadge">Admin</span>
+            <button class="btn-outline" id="authSignOutBtn" type="button" data-i18n="authSignOut">Sign out</button>
+          </div>
+        </div>
+        <label class="language-select" for="languageSelect">
+          <span data-i18n="languageLabel">Тіл</span>
+          <select id="languageSelect" aria-label="Тілді таңдаңыз">
+            <option value="kk">Қазақ</option>
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label class="theme-toggle" for="themeToggle">
+          <input id="themeToggle" type="checkbox" aria-label="Түнгі режим">
+          <span class="theme-toggle-track">
+            <span class="theme-toggle-thumb"></span>
+          </span>
+          <span class="theme-toggle-label" data-i18n="themeLabel">Түнгі режим</span>
+        </label>
+      </div>
+    </div>
+    <div id="page-home" class="page active">
+      <section class="hero">
+        <div class="hero-background"></div>
+        <div class="hero-decor" aria-hidden="true">
+          <span class="hero-icon hero-icon-1">📦</span>
+          <span class="hero-icon hero-icon-2">🔑</span>
+          <span class="hero-icon hero-icon-3">👜</span>
+          <span class="hero-icon hero-icon-4">📱</span>
+        </div>
+        <div class="hero-top">
+          <span class="hero-kicker">Almaty · Lost &amp; Found</span>
+          <h2 data-i18n="appTitle">QalaTabys</h2>
+          <p id="heroText" data-i18n="heroDescription">Қалада жоғалған немесе табылған заттарды жылдам жариялап, иесіне жеткізуге көмектесетін онлайн сервис.</p>
+          <div class="hero-stats" id="heroStats">
+            <div class="hero-stat">
+              <strong id="heroStatLost">0</strong>
+              <span data-i18n="lostCount">Жоғалғандар</span>
+            </div>
+            <div class="hero-stat">
+              <strong id="heroStatFound">0</strong>
+              <span data-i18n="foundCount">Табылғандар</span>
+            </div>
+            <div class="hero-stat">
+              <strong id="heroStatResolved">0</strong>
+              <span data-i18n="resolvedBadge">Шешілді</span>
+            </div>
+          </div>
+        </div>
+        <div class="floating-icons">
+          <span>📦</span>
+          <span>🔑</span>
+          <span>👜</span>
+          <span>📱</span>
+        </div>
+    </section>
+
+    <section class="layout">
+      <aside class="panel">
+        <h2 id="newPostTitle" data-i18n="newPostTitle">Жаңа хабарлама</h2>
+        <form id="itemForm" class="form" role="form" aria-labelledby="newPostTitle">
+          <div class="form-group type-switch" role="group" aria-label="Жағдайын таңдаңыз">
+            <span class="form-label" data-i18n="typeLabel">Түрі</span>
+            <div class="toggle-buttons">
+              <button id="typeLost" class="toggle-btn is-active" type="button" data-type="lost" data-i18n="tabLost">Жоғалттым</button>
+              <button id="typeFound" class="toggle-btn" type="button" data-type="found" data-i18n="tabFound">Таптым</button>
+            </div>
+            <input id="itemType" type="hidden" name="itemType" value="lost">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="title" data-i18n="labelItemName">Зат атауы</label>
+            <input id="title" name="title" type="text" maxlength="120" data-i18n-placeholder="placeholderItemName" placeholder="Мысалы: Қара әмиян" required aria-describedby="titleHelp">
+            <div id="titleHelp" class="field-error" aria-live="polite"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="category" data-i18n="labelCategory">Санат</label>
+              <select id="category" name="category" required aria-describedby="categoryHelp">
+                <option value="" data-i18n="selectChoose">Таңдаңыз</option>
+                <option value="document" data-i18n="categoryDocument">Құжат</option>
+                <option value="electronics" data-i18n="categoryElectronics">Электроника</option>
+                <option value="clothing" data-i18n="categoryClothing">Киім</option>
+                <option value="accessory" data-i18n="categoryAccessory">Аксессуар</option>
+                <option value="key" data-i18n="categoryKey">Кілт</option>
+                <option value="other" data-i18n="categoryOther">Басқа</option>
+              </select>
+              <div id="categoryHelp" class="field-error" aria-live="polite"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="district" data-i18n="labelDistrict">Аудан</label>
+              <select id="district" name="district" required aria-describedby="districtHelp">
+                <option value="" data-i18n="selectChoose">Таңдаңыз</option>
+                <option value="almaty">Алматы</option>
+                <option value="bostandyk">Бостандық</option>
+                <option value="uyezov">Әуезов</option>
+                <option value="nauryzbay">Наурызбай</option>
+                <option value="medeu">Медеу</option>
+                <option value="turksib">Түрксіб</option>
+              </select>
+              <div id="districtHelp" class="field-error" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="date" data-i18n="labelDate">Күні</label>
+              <input id="date" name="date" type="date" required aria-describedby="dateHelp">
+              <div id="dateHelp" class="field-error" aria-live="polite"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="contact" data-i18n="labelContact">Байланыс</label>
+              <input id="contact" name="contact" type="text" maxlength="18" inputmode="tel" data-i18n-placeholder="placeholderContact" placeholder="+7 (7XX) XXX-XX-XX" required aria-describedby="contactHelp">
+              <div id="contactHelp" class="field-error" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="description" data-i18n="labelDescription">Сипаттамасы</label>
+            <textarea id="description" name="description" maxlength="1000" data-i18n-placeholder="placeholderDescription" placeholder="Қай жерде жоғалған/табылғаны, түсі, ерекшелігі" aria-describedby="descriptionHelp"></textarea>
+            <div id="descriptionHelp" class="field-error" aria-live="polite"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="image" data-i18n="labelImage">Заттың суреті</label>
+            <div class="file-drop-zone" id="fileDropZone">
+              <input id="image" name="image" type="file" accept="image/*" aria-describedby="imageHelp">
+              <p data-i18n="fileDropHint">Файлды сүйреп әкелу немесе таңдау</p>
+              <span class="file-name" id="fileName">Файл таңдалмады</span>
+            </div>
+            <div class="image-preview-wrapper">
+              <img id="imagePreview" class="image-preview" src="" alt="Image preview" hidden>
+            </div>
+            <div id="uploadStatus" class="upload-status" aria-live="polite"></div>
+            <div id="imageHelp" class="field-error" aria-live="polite"></div>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">Орналасқан жерді таңдаңыз</div>
+            <button id="chooseLocationBtn" class="btn-outline" type="button" data-i18n="chooseLocationButton">Орнын таңдаңыз</button>
+            <div class="location-meta" id="selectedLocation">Орналасқан жер таңдалмаған</div>
+            <div id="mapContainer" class="map-container">
+              <div id="map" class="map-box" role="application" aria-label="Орналасқан жерді таңдаңыз" tabindex="0"></div>
+            </div>
+            <input id="latitude" type="hidden" name="latitude">
+            <input id="longitude" type="hidden" name="longitude">
+            <div id="locationHelp" class="field-error" aria-live="polite"></div>
+          </div>
+
+          <button id="publishBtn" class="btn-primary" type="submit" data-i18n="publishButton">Жариялау</button>
+        </form>
+      </aside>
+
+      <main class="panel">
+        <h2 id="publishedItemsTitle" data-i18n="publishedItemsTitle">Жарияланған заттар</h2>
+
+        <div class="toolbar">
+          <input id="search" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Іздеу: атау, сипаттама...">
+
+          <select id="filterCategory"></select>
+
+          <select id="filterDistrict"></select>
+
+          <button id="clearFilters" class="btn-outline" type="button" data-i18n="clearFiltersButton">Тазалау</button>
+        </div>
+        <div id="matchPanel" class="match-panel hidden">
+          <h3 data-i18n="possibleMatches">Ұқсас заттар</h3>
+          <div id="matchList" class="match-list"></div>
+        </div>
+        <div class="type-filters">
+          <button id="filterLostOnly" class="btn-outline" type="button" data-i18n="filterLostOnly">Тек жоғалғандар</button>
+          <button id="filterFoundOnly" class="btn-outline" type="button" data-i18n="filterFoundOnly">Тек табылғандар</button>
+        </div>
+
+        <div class="stats" id="stats"></div>
+        <div id="list" class="list"></div>
+      </main>
+    </section>
+    </div>
+
+
+
+    <section id="page-hotspot" class="page hidden">
+      <div class="hotspot-controls">
+        <div class="hotspot-filters-panel">
+          <div class="filter-group">
+            <label for="hotspotTimeFilter" data-i18n="filterTimeLabel">Time Range</label>
+            <select id="hotspotTimeFilter">
+              <option value="7" data-i18n="timeOption7Days">Last 7 days</option>
+              <option value="30" data-i18n="timeOption30Days">Last 30 days</option>
+              <option value="365" data-i18n="timeOption365Days">This year</option>
+              <option value="0" selected data-i18n="timeOptionAllTime">All time</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="hotspotCategoryFilter" data-i18n="filterCategoryLabel">Category</label>
+            <select id="hotspotCategoryFilter">
+              <option value="" data-i18n="allCategories">All categories</option>
+              <option value="document" data-i18n="categoryDocument">Document</option>
+              <option value="electronics" data-i18n="categoryElectronics">Electronics</option>
+              <option value="clothing" data-i18n="categoryClothing">Clothing</option>
+              <option value="accessory" data-i18n="categoryAccessory">Accessory</option>
+              <option value="key" data-i18n="categoryKey">Key</option>
+              <option value="other" data-i18n="categoryOther">Other</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="hotspotTypeFilter" data-i18n="filterTypeLabel">Type</label>
+            <select id="hotspotTypeFilter">
+              <option value="" data-i18n="typeAllItems">All types</option>
+              <option value="lost" data-i18n="typeLostOnly">Lost items</option>
+              <option value="found" data-i18n="typeFoundOnly">Found items</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="immersiveMap" class="immersive-map">
+        <div id="hotspotLeafletMap" class="hotspot-leaflet-map" aria-label="Hotspot map canvas"></div>
+        <div id="hotspotFallbackLayer" class="hotspot-fallback-layer"></div>
+        <div id="hotspotOverlayLayer" class="hotspot-overlay-layer"></div>
+        <div id="mapTooltip" class="map-tooltip hidden">
+          <div class="tooltip-content">
+            <div class="tooltip-location">Abay Ave & Dostyk Ave Intersection</div>
+            <div class="tooltip-activity">85% Activity</div>
+          </div>
+        </div>
+        <div class="hotspot-map-legend" aria-label="Hotspot legend">
+          <div class="legend-item">
+            <span class="legend-circle high"></span>
+            <span data-i18n="hotspotLegendHigh">High</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-circle medium"></span>
+            <span data-i18n="hotspotLegendMedium">Medium</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-circle low"></span>
+            <span data-i18n="hotspotLegendLow">Low</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hotspot-insights">
+        <section class="hotspot-info-card hotspot-explainer">
+          <h3 data-i18n="hotspotExplainerTitle">What is a hotspot?</h3>
+          <p data-i18n="hotspotExplainerText">A hotspot is an area where lost and found posts appear more often. The larger the circle, the more posts are grouped there for the selected filters.</p>
+        </section>
+
+        <section class="hotspot-info-card">
+          <h3 data-i18n="hotspotAnalyticsTitle">Quick analytics</h3>
+          <div id="hotspotAnalytics" class="hotspot-analytics-grid"></div>
+        </section>
+
+        <section class="hotspot-info-card">
+          <h3 data-i18n="hotspotTopTitle">Top 3 hotspots</h3>
+          <div id="hotspotTopList" class="hotspot-top-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="page-returned" class="page hidden">
+      <div class="page-panel comments-panel">
+        <div class="comments-header">
+          <h2 data-i18n="returnedPageTitle">Қайтарылған заттар туралы оқиғалар</h2>
+          <p data-i18n="returnedPageIntro">Табылған зат туралы оқиғаңызды бөлісіп, басқа адамдарға үміт беріңіз.</p>
+        </div>
+
+                <form id="commentForm" class="comment-form">
+          <div class="form-group">
+            <textarea id="commentText" data-i18n-placeholder="commentPlaceholder" placeholder="Оқиғаңызды жазыңыз..." maxlength="500" required></textarea>
+            <span class="char-count"><span id="charCount">0</span>/500</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" data-i18n="ratingLabel">Бағасы</label>
+            <div class="rating-stars" id="ratingStars">
+              <span class="star" data-rating="1">★</span>
+              <span class="star" data-rating="2">★</span>
+              <span class="star" data-rating="3">★</span>
+              <span class="star" data-rating="4">★</span>
+              <span class="star" data-rating="5">★</span>
+            </div>
+            <input type="hidden" id="rating" name="rating" value="0">
+          </div>
+
+          <div class="form-group">
+            <input type="text" id="commentName" data-i18n-placeholder="commentNamePlaceholder" placeholder="Атыңыз (міндетті емес)" maxlength="50">
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-submit" data-i18n="sendButton">Жіберу</button>
+          </div>
+        </form>
+
+        <div class="comments-container" id="commentsContainer">
+          <!-- Comments will be rendered here -->
+        </div>
+      </div>
+    </section>
+
+    <section id="page-safety" class="page hidden">
+      <div class="page-panel safety-panel">
+        <div class="safety-hero">
+          <div>
+            <span class="safety-kicker" data-i18n="safetyKicker">Official guidance</span>
+            <h2 data-i18n="safetyTitle">Безопасность и официальная помощь</h2>
+            <p data-i18n="safetyIntro">Короткие инструкции помогут быстро понять, что делать при потере вещи, когда обращаться в полицию и какие данные подготовить.</p>
+          </div>
+          <div class="emergency-card">
+            <span class="emergency-icon" aria-hidden="true">☎</span>
+            <div>
+              <span data-i18n="emergencyLabel">Экстренная связь</span>
+              <strong>102</strong>
+            </div>
+            <a class="btn-primary emergency-call" href="tel:102" data-i18n="callButton">Позвонить</a>
+          </div>
+        </div>
+
+        <div class="safety-section">
+          <h3 data-i18n="whatToDoTitle">Что делать?</h3>
+          <div class="safety-card-grid">
+            <article class="safety-card">
+              <span class="safety-card-icon" aria-hidden="true">▣</span>
+              <h4 data-i18n="phoneHelpTitle">Телефон</h4>
+              <ol>
+                <li data-i18n="phoneHelpStep1">Позвоните на номер и попробуйте определить последнее место.</li>
+                <li data-i18n="phoneHelpStep2">Заблокируйте SIM-карту и аккаунты, если есть риск доступа.</li>
+                <li data-i18n="phoneHelpStep3">Подготовьте IMEI, модель, цвет и особые приметы.</li>
+              </ol>
+            </article>
+            <article class="safety-card">
+              <span class="safety-card-icon" aria-hidden="true">▤</span>
+              <h4 data-i18n="docsHelpTitle">Документы</h4>
+              <ol>
+                <li data-i18n="docsHelpStep1">Проверьте места, где документ могли сдать: охрана, ресепшен, ЦОН.</li>
+                <li data-i18n="docsHelpStep2">Запишите дату, район и обстоятельства потери.</li>
+                <li data-i18n="docsHelpStep3">Обратитесь в полицию, если есть риск мошенничества.</li>
+              </ol>
+            </article>
+            <article class="safety-card">
+              <span class="safety-card-icon" aria-hidden="true">▰</span>
+              <h4 data-i18n="cardHelpTitle">Банковская карта</h4>
+              <ol>
+                <li data-i18n="cardHelpStep1">Сразу заблокируйте карту в приложении или через банк.</li>
+                <li data-i18n="cardHelpStep2">Проверьте последние операции.</li>
+                <li data-i18n="cardHelpStep3">При подозрительных списаниях сохраните выписку и обратитесь в полицию.</li>
+              </ol>
+            </article>
+            <article class="safety-card">
+              <span class="safety-card-icon" aria-hidden="true">◇</span>
+              <h4 data-i18n="otherHelpTitle">Другое</h4>
+              <ol>
+                <li data-i18n="otherHelpStep1">Опишите вещь: бренд, цвет, размер, серийный номер.</li>
+                <li data-i18n="otherHelpStep2">Разместите объявление и проверьте похожие находки.</li>
+                <li data-i18n="otherHelpStep3">Не передавайте коды и личные данные незнакомым людям.</li>
+              </ol>
+            </article>
+          </div>
+        </div>
+
+        <div class="safety-two-column">
+          <section class="statement-card">
+            <div class="section-heading">
+              <h3 data-i18n="statementTitle">Шаблон заявления</h3>
+              <button id="copyStatementBtn" class="btn-outline" type="button" data-i18n="copyStatementButton">Копировать</button>
+            </div>
+            <textarea id="statementTemplate" class="statement-template" data-i18n="statementTemplate">Я, [ФИО], прошу принять заявление о потере принадлежащей мне вещи: [название вещи]. Потеря произошла [дата] примерно в [время] по адресу/в районе [место]. Описание вещи: [цвет, модель, особые приметы, номер документа/серийный номер при наличии]. Контакт для связи: [телефон].</textarea>
+          </section>
+
+          <section class="instruction-card">
+            <h3 data-i18n="usefulInstructionsTitle">Полезные инструкции</h3>
+            <div class="instruction-list">
+              <div class="instruction-item">
+                <span aria-hidden="true">1</span>
+                <div>
+                  <h4 data-i18n="bringTitle">Что взять с собой</h4>
+                  <p data-i18n="bringText">Удостоверение личности, фото вещи, чеки, документы или серийные номера, если они есть.</p>
+                </div>
+              </div>
+              <div class="instruction-item">
+                <span aria-hidden="true">2</span>
+                <div>
+                  <h4 data-i18n="infoTitle">Какая информация потребуется</h4>
+                  <p data-i18n="infoText">Дата, примерное время, место потери, описание вещи и ваши контакты.</p>
+                </div>
+              </div>
+              <div class="instruction-item">
+                <span aria-hidden="true">3</span>
+                <div>
+                  <h4 data-i18n="policeTitle">Когда обращаться в полицию</h4>
+                  <p data-i18n="policeText">Если потеряны документы, банковская карта, телефон с личными данными или есть признаки кражи.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="auth-modal hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="auth-modal-backdrop" data-auth-close></div>
+    <div class="auth-modal-card">
+      <button class="auth-modal-close" id="authModalClose" type="button" aria-label="Close" data-auth-close>&times;</button>
+      <h2 id="authModalTitle" data-i18n="authLoginTitle">Sign in</h2>
+      <form id="authForm" class="auth-form" novalidate>
+        <div class="form-group auth-name-group hidden" id="authNameGroup">
+          <label class="form-label" for="authName" data-i18n="authNameLabel">Name</label>
+          <input id="authName" name="name" type="text" autocomplete="name" maxlength="80">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="authEmail" data-i18n="authEmailLabel">Email</label>
+          <input id="authEmail" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="authPassword" data-i18n="authPasswordLabel">Password</label>
+          <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="8">
+          <small class="auth-hint" id="authPasswordHint" data-i18n="authPasswordHint">At least 8 characters</small>
+        </div>
+        <div class="auth-error" id="authError" aria-live="polite"></div>
+        <button class="btn-primary auth-submit" id="authSubmitBtn" type="submit" data-i18n="authSubmitLogin">Sign in</button>
+      </form>
+      <button class="auth-switch" id="authSwitchBtn" type="button" data-i18n="authToRegister">No account? Register</button>
+    </div>
+  </div>
+
+  <div class="map-modal hidden" id="mapViewModal" role="dialog" aria-modal="true" aria-labelledby="mapViewTitle">
+    <div class="map-modal-backdrop" data-mapview-close></div>
+    <div class="map-modal-card">
+      <button class="map-modal-close" id="mapViewClose" type="button" aria-label="Close" data-mapview-close>&times;</button>
+      <h3 id="mapViewTitle"></h3>
+      <div id="mapViewMap" class="map-view-map"></div>
+      <a id="mapViewGoogle" class="map-view-google" href="#" target="_blank" rel="noopener noreferrer" data-i18n="openInGoogleMaps">Open in Google Maps</a>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <button id="scrollTopBtn" class="scroll-top-btn" type="button" aria-label="Жоғарыға өту">^</button>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-storage-compat.js"></script>
+  <script>
+    window.QALA_TABYS_MAP_CONFIG = {
+      provider: "leaflet",
+    };
+  </script>
+  <script src="script.js"></script>
+</body>
+</html>

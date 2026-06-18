@@ -1,0 +1,14 @@
+{
+  "name": "qala-tabys",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QalaTabys lost and found app",
+  "scripts": {
+    "start": "npm run frontend",
+    "dev": "npm run frontend",
+    "frontend": "node frontend/dev-server.js",
+    "backend": "npm --prefix backend run dev",
+    "backend:start": "npm --prefix backend start",
+    "check": "node --check frontend/script.js && node --check backend/server.js && node --check backend/routes/items.js && node --check backend/routes/auth.js && node --check backend/auth.js && node --check backend/rateLimit.js && node --check backend/validation.js && node --check backend/db/database.js"
+  }
+}
